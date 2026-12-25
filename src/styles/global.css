@@ -1494,3 +1494,58 @@ h1, h2, h3, .modal-header h2, .task-modal-header h2, .reminder-head-text h2 { fo
 .pin-card:not(.is-slim) .pin-list { background: #e9edf9; }
 .pin-card:not(.is-slim) .pin-footer { font-size: 10px; color: #737b96; height: 32px; padding-bottom: 2px; }
 .pin-card:not(.is-slim) .pin-footer button { font-size: 10.5px; color: #535bd0; }
+
+/* 卡片上的「查看详情」入口与只读 Markdown 渲染弹窗 */
+.task-view-desc-btn {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 4px;
+  height: 22px; padding: 0 8px; border-radius: 5px;
+  background: #f3f4fd; color: #5b63c4; border: 1px solid #e5e8fb; border-bottom-color: #d3d8fa;
+  font-size: 11px; font-weight: 400; line-height: 20px; white-space: nowrap; cursor: pointer;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.task-view-desc-btn:hover { background: #e9ecff; color: #4338ca; border-color: #cfd6ff; }
+.task-view-desc-btn:focus-visible { outline: 2px solid rgba(99,102,241,.35); outline-offset: 1px; }
+
+.desc-view-modal {
+  width: 680px; max-width: calc(100vw - 40px);
+  background: #f5f6fc; border-radius: 22px; border: 1px solid rgba(226,229,245,.95);
+  box-shadow: 0 32px 90px -24px rgba(34,30,95,.38), 0 10px 30px -12px rgba(34,30,95,.14);
+}
+.desc-view-header { background: #ffffff; border-bottom: 1px solid #eceef6; padding: 18px 22px; flex-shrink: 0; }
+.desc-view-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+.desc-view-body > .desc-view-card { flex-shrink: 0; }
+.desc-view-card {
+  background: #ffffff; border-radius: 16px; padding: 18px 20px;
+  border: 1px solid #e6e9f5; box-shadow: 0 2px 8px rgba(34,30,95,.03);
+}
+.desc-view-title-row { font-size: 16px; font-weight: 600; color: #22263a; line-height: 1.5; word-break: break-word; }
+.desc-view-meta-line { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; font-weight: 400; color: #7c8299; }
+.desc-view-due { display: inline-flex; align-items: center; gap: 4px; }
+.desc-view-blocked {
+  margin-top: 12px; display: flex; align-items: flex-start; gap: 7px; padding: 9px 12px; border-radius: 10px;
+  background: #fff7eb; border: 1px solid #f9e2bd; color: #9a5b07; font-size: 12.5px; line-height: 1.55; font-weight: 400;
+}
+.desc-view-blocked strong { font-weight: 500; }
+.desc-view-blocked svg { flex-shrink: 0; margin-top: 2px; }
+.desc-view-section-label { font-size: 12.5px; font-weight: 500; color: #3b4158; margin-bottom: 10px; }
+.desc-view-markdown { font-size: 13.5px; line-height: 1.75; color: #2b3147; font-weight: 400; word-break: break-word; }
+.desc-view-markdown h4 { font-size: 15.5px; margin: 12px 0 8px; font-weight: 600; }
+.desc-view-markdown h4:first-child { margin-top: 0; }
+.desc-view-markdown h5 { font-size: 13.5px; font-weight: 600; }
+.desc-view-markdown p { margin: 0 0 9px; }
+.desc-view-markdown p:last-child { margin-bottom: 0; }
+.desc-view-markdown ul, .desc-view-markdown ol { margin: 6px 0 10px; padding-left: 22px; }
+.desc-view-markdown li { margin: 4px 0; }
+.desc-view-markdown li.md-check-item { margin-left: -16px; }
+.desc-view-markdown pre { padding: 12px 14px; margin: 10px 0; background: #f6f7fb; border-radius: 10px; border: 1px solid #eceef5; }
+.desc-view-markdown pre code { font-size: 12px; line-height: 1.6; font-weight: 400; }
+.desc-view-markdown code { font-weight: 400; }
+.desc-view-markdown blockquote { margin: 10px 0; padding: 7px 12px; font-weight: 400; }
+.desc-view-empty { text-align: center; padding: 22px 0 14px; color: #8a90a8; font-size: 13px; font-weight: 400; }
+.desc-view-empty p { margin: 0 0 12px; }
+.desc-view-footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 13px 20px; background: #ffffff; border-top: 1px solid #eceef6; flex-shrink: 0;
+}
+.desc-view-esc-hint { font-size: 11.5px; color: #9aa0b5; font-weight: 400; }
+.desc-view-footer-btns { display: flex; align-items: center; gap: 10px; }

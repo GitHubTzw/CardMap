@@ -8,6 +8,7 @@ import CanvasView from './components/CanvasView';
 import BatchBar from './components/BatchBar';
 import ReminderHost from './components/ReminderHost';
 import BlockedReasonModal from './components/BlockedReasonModal';
+import DescViewModal from './components/DescViewModal';
 import { NewCanvasModal, QuickCaptureModal, SearchModal, SettingsModal, TaskModal, type TaskDefaults } from './components/Modals';
 import { PinWindowApp, QuickCaptureWindowApp } from './components/StandaloneWindows';
 import { useStore } from './store/useStore';
@@ -34,6 +35,7 @@ function MainApp() {
   const view = useStore((s) => s.view);
   const tasks = useStore((s) => s.tasks);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [viewingDescTaskId, setViewingDescTaskId] = useState<string | null>(null);
   const [createDefaults, setCreateDefaults] = useState<TaskDefaults | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
@@ -52,7 +54,17 @@ function MainApp() {
   }, []);
 
   const pendingBlockedPrompt = useStore((s) => s.pendingBlockedPrompt);
-  const anyModalOpen = Boolean(editingTask || createDefaults || searchOpen || quickOpen || canvasModalOpen || settingsTab !== null || pendingBlockedPrompt);
+  const viewingDescTask = viewingDescTaskId ? tasks.find((t) => t.id === viewingDescTaskId) || null : null;
+  const anyModalOpen = Boolean(editingTask || createDefaults || viewingDescTaskId || searchOpen || quickOpen || canvasModalOpen || settingsTab !== null || pendingBlockedPrompt);
+
+  useEffect(() => {
+    const onViewDesc = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (id) setViewingDescTaskId(id);
+    };
+    window.addEventListener('cardmap-view-desc', onViewDesc);
+    return () => window.removeEventListener('cardmap-view-desc', onViewDesc);
+  }, []);
 
   useEffect(() => { void useStore.getState().initialize(); }, []);
 
@@ -131,7 +143,7 @@ function MainApp() {
         return;
       }
       if (e.key === 'Escape' && anyModalOpen) {
-        setEditingTask(null); setCreateDefaults(null); setSearchOpen(false); setQuickOpen(false); setCanvasModalOpen(false); setSettingsTab(null);
+        setEditingTask(null); setCreateDefaults(null); setViewingDescTaskId(null); setSearchOpen(false); setQuickOpen(false); setCanvasModalOpen(false); setSettingsTab(null);
         return;
       }
       if (typing || anyModalOpen || e.ctrlKey || e.altKey || e.metaKey) return;
@@ -193,6 +205,13 @@ function MainApp() {
       <ReminderHost onOpenTask={openTaskDetail} />
       <BlockedReasonModal />
 
+      {viewingDescTask && (
+        <DescViewModal
+          task={viewingDescTask}
+          onClose={() => setViewingDescTaskId(null)}
+          onEdit={(id) => { setViewingDescTaskId(null); openTaskDetail(id); }}
+        />
+      )}
       {(editingTask || createDefaults !== null) && (
         <TaskModal
           key={editingTask ? editingTask.id : `new-${JSON.stringify(createDefaults)}`}

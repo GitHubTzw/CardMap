@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   AlertCircle, Ban, BellRing, CalendarDays, Check, Circle, CircleDot, Clock, FileText, FolderInput,
-  FolderKanban, GitBranch, GripVertical, Maximize2, MoreHorizontal, Pin, Play, Star, Trash2, X,
+  BookOpen, FolderKanban, GitBranch, GripVertical, Maximize2, MoreHorizontal, Pin, Play, Star, Trash2, X,
 } from 'lucide-react';
 import type { CodeStage, Task, TaskStatus } from '../types';
 import { CODE_STAGE_META, CODE_STAGE_ORDER } from '../types';
@@ -18,6 +18,10 @@ interface Props {
 }
 
 const priorityColor = { high: '#ef5b67', medium: '#e5a320', low: '#a3adbd', none: 'transparent' };
+
+const openDescView = (id: string) => {
+  window.dispatchEvent(new CustomEvent('cardmap-view-desc', { detail: id }));
+};
 
 export default function TaskCard({ task, onOpen, compact = false, showListChip = false }: Props) {
   const toggleTaskDone = useStore((s) => s.toggleTaskDone);
@@ -161,6 +165,15 @@ export default function TaskCard({ task, onOpen, compact = false, showListChip =
           {task.status === 'blocked' && <span className="meta-pill status-pill blocked"><Ban size={11} />受阻</span>}
           {task.tags.slice(0, compact ? 1 : 3).map((tag) => <span key={tag} className="meta-pill tag-pill">#{tag}</span>)}
           {showListChip && !compact && <span className="meta-pill file-pill"><FileText size={11} />{task.listName}</span>}
+          <button
+            type="button"
+            className="task-view-desc-btn"
+            data-testid="view-desc-btn"
+            onClick={(e) => { e.stopPropagation(); if (selectMode) toggleSelected(task.id); else openDescView(task.id); }}
+            title="查看详情：弹出 Markdown 渲染后的完整描述"
+          >
+            <BookOpen size={12} />查看详情
+          </button>
         </div>
       </div>
 
@@ -172,7 +185,8 @@ export default function TaskCard({ task, onOpen, compact = false, showListChip =
               <span>卡片操作</span>
               <button className="icon-btn tiny" onClick={() => setMenuOpen(false)}><X size={14} /></button>
             </div>
-            <button className="menu-item" onClick={() => { setMenuOpen(false); onOpen(task.id); }}><Maximize2 size={15} />查看详情与描述</button>
+            <button className="menu-item" onClick={() => { setMenuOpen(false); openDescView(task.id); }}><BookOpen size={15} />查看详情（渲染描述）</button>
+            <button className="menu-item" onClick={() => { setMenuOpen(false); onOpen(task.id); }}><Maximize2 size={15} />编辑详情与描述</button>
             <div className="menu-divider" />
             <div className="menu-section-label">切换状态</div>
             <div className="menu-status-grid">
