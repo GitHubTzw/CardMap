@@ -4,6 +4,16 @@ import { applyLineOpsPure, splitContentLines } from './markdown';
 
 export const isTauriEnv = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
+export async function getAutostart(): Promise<boolean> {
+  if (!isTauriEnv) return false;
+  return invoke<boolean>('get_autostart');
+}
+
+export async function setAutostart(enabled: boolean): Promise<boolean> {
+  if (!isTauriEnv) return false;
+  return invoke<boolean>('set_autostart', { enabled });
+}
+
 const LS_VAULT_KEY = 'cardmap.browser.vault.v1';
 const LS_ASSET_KEY = 'cardmap.browser.assets.v1';
 

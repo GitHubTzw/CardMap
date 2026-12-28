@@ -303,6 +303,43 @@ pub fn startup_info(app: AppHandle) -> Value {
     json!({ "defaultWorkspace": default_workspace.to_string_lossy(), "lastWorkspace": read_last_workspace(&app) })
 }
 
+const RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+const AUTOSTART_VALUE: &str = "CardMap";
+
+#[tauri::command]
+pub fn get_autostart() -> Result<bool, String> {
+    let (ok, _) = run_reg(&["query", RUN_KEY, "/v", AUTOSTART_VALUE])?;
+    Ok(ok)
+}
+
+#[tauri::command]
+pub fn set_autostart(enabled: bool) -> Result<bool, String> {
+    if enabled {
+        let exe = std::env::current_exe().map_err(|e| format!("无法获取当前程序路径：{}", e))?;
+        let exe_str = exe.to_string_lossy().replace('/', "\\");
+        let data = format!("\"{}\" --autostart", exe_str);
+        let (ok, msg) = run_reg(&["add", RUN_KEY, "/v", AUTOSTART_VALUE, "/t", "REG_SZ", "/d", &data, "/f"])?;
+        if !ok { return Err(format!("写入开机自启失败：{}", msg)); }
+    } else {
+        // 值不存在时同样视为已关闭
+        let _ = run_reg(&["delete", RUN_KEY, "/v", AUTOSTART_VALUE, "/f"])?;
+    }
+    get_autostart()
+}
+
+fn run_reg(args: &[&str]) -> Result<(bool, String), String> {
+    let mut cmd = std::process::Command::new("reg.exe");
+    cmd.args(args);
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW：后台执行不弹黑框
+    }
+    let output = cmd.output().map_err(|e| format!("调用 reg.exe 失败：{}", e))?;
+    let msg = format!("{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+    Ok((output.status.success(), msg.trim().to_string()))
+}
+
 #[tauri::command]
 pub fn open_workspace(app: AppHandle, state: tauri::State<WorkspaceState>, path: String, force_seed: Option<bool>) -> Result<VaultSnapshot, String> {
     let root = PathBuf::from(path.trim());

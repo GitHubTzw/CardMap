@@ -9,7 +9,7 @@ import type { CodeStage, Priority, Task, TaskInput, TaskStatus } from '../types'
 import { CODE_STAGE_META, CODE_STAGE_ORDER, STATUS_META } from '../types';
 import { useStore } from '../store/useStore';
 import { addDays, colorForProject, formatHumanDate, parseQuickCapture, sanitizeProjectName, todayStr } from '../lib/markdown';
-import { notifySystem, openInExplorer, pickFolder } from '../lib/backend';
+import { notifySystem, openInExplorer, pickFolder, getAutostart, setAutostart } from '../lib/backend';
 import { toLocalDateStr } from '../lib/markdown';
 import type { TemplateKey } from '../lib/canvas';
 import MarkdownDescEditor from './MarkdownDescEditor';
@@ -540,6 +540,29 @@ export function SettingsModal({ defaultTab = 'general', onClose }: { defaultTab?
   const exportAllMarkdown = useStore((s) => s.exportAllMarkdown);
   const importMarkdown = useStore((s) => s.importMarkdown);
   const tasks = useStore((s) => s.tasks);
+  const pushToast = useStore((s) => s.pushToast);
+  const [autoStart, setAutoStart] = useState(false);
+  const [autoStartBusy, setAutoStartBusy] = useState(false);
+
+  useEffect(() => {
+    if (tab === 'general') {
+      void getAutostart().then(setAutoStart).catch(() => {});
+    }
+  }, [tab]);
+
+  const onChangeAutoStart = async (v: boolean) => {
+    if (autoStartBusy) return;
+    setAutoStartBusy(true);
+    try {
+      const next = await setAutostart(v);
+      setAutoStart(next);
+      pushToast(next ? '已开启开机自启：下次登录 Windows 后静默在系统托盘运行' : '已关闭开机自启', 'success');
+    } catch (err) {
+      pushToast(`开机自启设置失败：${err instanceof Error ? err.message : String(err)}`, 'error');
+    } finally {
+      setAutoStartBusy(false);
+    }
+  };
 
   const Switch = ({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) => (
     <button type="button" role="switch" aria-checked={checked} className={`switch-control ${checked ? 'on' : ''}`} onClick={() => onChange(!checked)}><span /></button>
@@ -574,6 +597,10 @@ export function SettingsModal({ defaultTab = 'general', onClose }: { defaultTab?
               <div className="setting-row">
                 <div><strong>待办到点提醒与系统通知</strong><p>到点自动弹出精美提醒卡片并发送 Windows 通知，支持「稍后提醒」；最小化到托盘时同样生效</p></div>
                 <Switch checked={settings.remindersEnabled} onChange={(v) => updateSettings({ remindersEnabled: v })} />
+              </div>
+              <div className="setting-row" data-testid="autostart-row">
+                <div><strong>开机自动启动</strong><p>登录 Windows 后静默在系统托盘后台运行，不弹出主窗口；到点提醒与 Alt+Space 照常生效</p></div>
+                <Switch checked={autoStart} onChange={(v) => { void onChangeAutoStart(v); }} />
               </div>
               <div className="setting-row">
                 <div><strong>画布 8px 对齐参考线</strong><p>拖动节点接近其他卡片边缘时显示参考线并自动吸附</p></div>

@@ -48,11 +48,19 @@ pub fn run() {
                 });
             if let Some(icon) = app.default_window_icon() { tray = tray.icon(icon.clone()); }
             let _tray = tray.build(app)?;
+            // 开机自启携带 --autostart 时静默隐藏主窗到系统托盘，不弹窗抢焦点；双击图标仍可正常打开
+            if std::env::args().any(|a| a == "--autostart") {
+                if let Some(main_win) = app.get_webview_window("main") {
+                    let _ = main_win.hide();
+                }
+            }
             Ok(())
         })
         .on_window_event(|window, event| vault::handle_window_event(window, event))
         .invoke_handler(tauri::generate_handler![
             vault::startup_info,
+            vault::get_autostart,
+            vault::set_autostart,
             vault::open_workspace,
             vault::get_vault_snapshot,
             vault::apply_markdown_ops,
