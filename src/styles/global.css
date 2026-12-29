@@ -1549,3 +1549,37 @@ h1, h2, h3, .modal-header h2, .task-modal-header h2, .reminder-head-text h2 { fo
 }
 .desc-view-esc-hint { font-size: 11.5px; color: #9aa0b5; font-weight: 400; }
 .desc-view-footer-btns { display: flex; align-items: center; gap: 10px; }
+
+/* ===== 描述中的本地图片、插入按钮、拖入态与放大预览 ===== */
+.md-markdown-body .md-image {
+  display: block; max-width: 100%; max-height: 420px; width: auto; height: auto;
+  margin: 8px 0 10px; padding: 4px; box-sizing: border-box;
+  background: #fafbfe; border: 1px solid #e6e9f3; border-radius: 10px;
+  object-fit: contain; cursor: zoom-in; transition: box-shadow .15s ease, border-color .15s ease;
+}
+.md-markdown-body .md-image:hover { border-color: #b9c0f5; box-shadow: 0 4px 14px -6px rgba(80,88,180,.22); }
+.md-markdown-body .md-image-missing { display: inline-block; font-size: 11.5px; color: #a15b5b; background: #fff6f6; border: 1px dashed #efc9c9; border-radius: 7px; padding: 5px 9px; margin: 4px 0; }
+.pin-md-preview.md-markdown-body .md-image { max-height: 180px; margin: 5px 0; border-radius: 8px; padding: 3px; }
+.md-image-lightbox { position: fixed; inset: 0; z-index: 10000; background: rgba(20, 23, 38, .72); display: flex; align-items: center; justify-content: center; padding: 28px; backdrop-filter: blur(3px); }
+.md-image-lightbox-card { max-width: 92vw; max-height: 90vh; background: #ffffff; border-radius: 16px; padding: 14px; box-shadow: 0 24px 64px rgba(0,0,0,.32); display: flex; flex-direction: column; gap: 10px; }
+.md-image-lightbox-card img { max-width: calc(92vw - 28px); max-height: calc(90vh - 70px); width: auto; height: auto; object-fit: contain; border-radius: 10px; background: #f7f8fc; display: block; margin: 0 auto; }
+.md-image-lightbox-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 12px; color: #4c5268; font-weight: 400; padding: 0 2px; }
+.md-format-tools .md-insert-img-btn, .md-insert-img-btn { width: 28px; padding: 0 !important; font-weight: 400; }
+
+.md-editor-box.md-drop-over { border-color: #8b93f2 !important; box-shadow: 0 0 0 3px rgba(99,102,241,.13) !important; background: #f7f8ff; }
+.pin-md-img-hint { font-size: 10.5px; color: #959bb0; margin-top: 5px; font-weight: 400; }
+
+
+/* ===== 所见即所得富文本编辑框（直接沿用预览排版与图片样式） ===== */
+.md-rich-editor {
+  min-height: 156px; max-height: 380px; overflow-y: auto; padding: 12px 14px;
+  background: #ffffff; font-size: 13px; color: #333b4f; line-height: 1.65;
+  outline: none; cursor: text; font-weight: 400;
+}
+.md-rich-editor:empty::before {
+  content: attr(data-placeholder); color: #a4aabf; font-size: 12.5px;
+  pointer-events: none; display: block; font-weight: 400;
+}
+.md-rich-editor img.md-image { max-height: 320px; user-select: none; }
+.md-rich-editor img.md-image:hover { border-color: #8e97f2; box-shadow: 0 0 0 2px rgba(99,102,241,.14); }
+.md-rich-editor a { cursor: text; }

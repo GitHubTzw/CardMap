@@ -1,9 +1,9 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { Ban, BookOpen, CalendarDays, PencilLine, X } from 'lucide-react';
 import type { Task, TaskStatus } from '../types';
 import { CODE_STAGE_META } from '../types';
 import { formatHumanDate } from '../lib/markdown';
-import { renderMarkdownHtml } from '../lib/markdownRender';
+import MarkdownBody, { isImageLightboxOpen } from './MarkdownBody';
 
 const STATUS_LABEL: Record<TaskStatus, string> = {
   todo: '待办',
@@ -19,11 +19,12 @@ interface Props {
 }
 
 export default function DescViewModal({ task, onClose, onEdit }: Props) {
-  const html = useMemo(() => renderMarkdownHtml(task.note || ''), [task.note]);
+  const hasNote = Boolean(task.note && task.note.trim());
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (isImageLightboxOpen()) return;
         e.preventDefault();
         e.stopPropagation();
         onClose();
@@ -71,8 +72,8 @@ export default function DescViewModal({ task, onClose, onEdit }: Props) {
 
           <section className="desc-view-card desc-view-md-card">
             <div className="desc-view-section-label">Markdown 描述</div>
-            {html ? (
-              <div className="desc-view-markdown md-markdown-body" data-testid="desc-view-markdown" dangerouslySetInnerHTML={{ __html: html }} />
+            {hasNote ? (
+              <MarkdownBody markdown={task.note || ''} className="desc-view-markdown" dataTestId="desc-view-markdown" />
             ) : (
               <div className="desc-view-empty" data-testid="desc-view-empty">
                 <p>这张卡片还没有填写描述。</p>

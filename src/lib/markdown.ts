@@ -400,6 +400,7 @@ export function plainNotePreview(note?: string): string {
   if (!note) return '';
   return note
     .replace(/```[^\n`]*\n?([\s\S]*?)```/g, '$1')
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, (_m, alt: string) => (alt && alt !== '图片' ? ` [图片：${alt}] ` : ' [图片] '))
     .replace(/^\s*#{1,6}\s+/gm, '')
     .replace(/^\s*(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s+)?/gm, '')
     .replace(/^\s*>\s?/gm, '')

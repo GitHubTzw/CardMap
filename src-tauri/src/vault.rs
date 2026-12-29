@@ -421,9 +421,19 @@ pub fn save_asset(state: tauri::State<WorkspaceState>, file_name: String, data_b
     let root_guard = state.root.lock();
     let root = root_guard.as_ref().ok_or("尚未打开工作区")?;
     let clean_name: String = file_name.chars().filter(|c| c.is_alphanumeric() || matches!(c, '.' | '_' | '-' | '一'..='龥')).collect();
+    let clean_name = if clean_name.contains('.') { clean_name } else { format!("{}.png", clean_name) };
     let final_name = format!("{}-{}", Local::now().format("%Y%m%d%H%M%S"), clean_name);
-    let rel = format!("assets/{}", final_name);
-    let path = safe_join(root, &rel)?;
+    let mut rel = format!("assets/{}", final_name);
+    let mut path = safe_join(root, &rel)?;
+    // 同一秒内插入多张同名图片时自动追加序号，绝不互相覆盖
+    let stem = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "img".into());
+    let ext = path.extension().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "png".into());
+    let mut seq = 1;
+    while path.exists() {
+        rel = format!("assets/{}-{}.{}", stem, seq, ext);
+        path = safe_join(root, &rel)?;
+        seq += 1;
+    }
     fs::create_dir_all(path.parent().unwrap()).map_err(|e| e.to_string())?;
     let bytes = base64::engine::general_purpose::STANDARD.decode(data_base64).map_err(|e| format!("图片数据解析失败：{}", e))?;
     atomic_write_bytes(&path, &bytes, false)?;

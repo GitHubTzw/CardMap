@@ -304,7 +304,7 @@ export function TaskModal({ task, defaults, onClose }: { task?: Task | null; def
           </div>
 
           <div className="field-block">
-            <label className="field-label"><FileText size={13} />描述 <span className="label-hint">选填 · 支持 Markdown，点卡片即可查看完整内容</span></label>
+            <label className="field-label"><FileText size={13} />描述 <span className="label-hint">选填 · 支持 Markdown 与图片，点卡片即可查看完整内容</span></label>
             <MarkdownDescEditor value={note} onChange={setNote} />
           </div>
 
@@ -681,3 +681,4 @@ export function SettingsModal({ defaultTab = 'general', onClose }: { defaultTab?
     </div>
   );
 }
+

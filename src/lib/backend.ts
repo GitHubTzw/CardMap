@@ -146,7 +146,7 @@ export async function saveAsset(fileName: string, dataBase64: string): Promise<s
 
 export async function readAssetDataUrl(relativePath: string): Promise<string> {
   const ext = relativePath.split('.').pop()?.toLowerCase() || 'png';
-  const mime = ext === 'jpg' ? 'image/jpeg' : ext === 'svg' ? 'image/svg+xml' : `image/${ext}`;
+  const mime = ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : ext === 'svg' ? 'image/svg+xml' : `image/${ext}`;
   if (isTauriEnv) {
     const b64 = await invoke<string>('read_asset_base64', { relativePath });
     return `data:${mime};base64,${b64}`;

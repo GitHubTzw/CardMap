@@ -8,6 +8,16 @@ function escapeHtml(s: string): string {
     .replace(/"/g, '&quot;');
 }
 
+function isSafeImageUrl(url: string): boolean {
+  const u = url.trim();
+  if (/^https?:\/\//i.test(u)) return true;
+  if (/^data:image\/(?:png|jpeg|jpg|gif|webp|bmp);base64,/i.test(u)) return true;
+  // 工作区内的相对路径（如 assets/xxx.png），禁止绝对路径、盘符、协议和 .. 目录逃逸
+  if (!u || u.startsWith('/') || u.startsWith('\\') || u.includes('\\')) return false;
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(u)) return false;
+  return u.split('/').every((seg) => seg !== '..' && seg !== '.');
+}
+
 function inlineMd(raw: string): string {
   let s = escapeHtml(raw);
   const codes: string[] = [];
@@ -15,6 +25,14 @@ function inlineMd(raw: string): string {
   s = s.replace(/`([^`]+)`/g, (_m, code: string) => {
     codes.push(`<code>${code}</code>`);
     return `\u0000C${codes.length - 1}\u0000`;
+  });
+  // 图片语法放在普通链接之前处理，避免留下前缀 !
+  s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_m, alt: string, url: string) => {
+    const safeUrl = url.replace(/&quot;/g, '');
+    if (isSafeImageUrl(safeUrl)) {
+      return `<img class="md-image" src="${safeUrl}" alt="${alt || '图片'}" title="${alt ? `${alt}（点击放大）` : '点击放大'}" loading="lazy">`;
+    }
+    return alt ? `[${alt}]` : '';
   });
   s = s.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_m, label: string, url: string) => {
     const safeUrl = url.replace(/&quot;/g, '');

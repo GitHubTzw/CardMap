@@ -7,7 +7,8 @@ import type { CodeStage, TaskStatus } from '../types';
 import { CODE_STAGE_META, CODE_STAGE_ORDER, STATUS_META } from '../types';
 import { useStore } from '../store/useStore';
 import { colorForProject, formatHumanDate } from '../lib/markdown';
-import { renderMarkdownHtml } from '../lib/markdownRender';
+import MarkdownBody from './MarkdownBody';
+import { filesFromClipboardData, insertImageSnippet, isImageFile, saveImageFilesLocally } from '../lib/noteImages';
 
 interface Props {
   taskId: string;
@@ -102,7 +103,24 @@ export default function PinDetailView({ taskId, onClose, onOpenInMainWindow }: P
     if (!reasonEditingRef.current) setReasonText(liveTask?.blockedReason || '');
   }, [liveTask?.blockedReason, taskId]);
 
-  const html = useMemo(() => renderMarkdownHtml(draft.note), [draft.note]);
+  const pinNoteRef = useRef<HTMLTextAreaElement>(null);
+  const [pinImgBusy, setPinImgBusy] = useState(false);
+  const insertPinImages = async (files: File[]) => {
+    const imgs = files.filter(isImageFile);
+    if (!imgs.length) return;
+    setPinImgBusy(true);
+    try {
+      const saved = await saveImageFilesLocally(imgs);
+      const el = pinNoteRef.current;
+      const cur = draftRef.current.note;
+      const { next } = insertImageSnippet(cur, el?.selectionStart ?? cur.length, el?.selectionEnd ?? cur.length, saved);
+      changeDraft({ note: next });
+    } catch {
+      setSaveState('dirty');
+    } finally {
+      setPinImgBusy(false);
+    }
+  };
 
   if (!liveTask) {
     return (
@@ -206,19 +224,37 @@ export default function PinDetailView({ taskId, onClose, onOpenInMainWindow }: P
         </div>
 
         {tab === 'preview' ? (
-          <div className="pin-md-preview md-markdown-body" onClick={(e) => { if (!(e.target instanceof HTMLAnchorElement)) { if (!draft.note.trim()) setTab('edit'); } }}>
-            {html ? <div dangerouslySetInnerHTML={{ __html: html }} /> : <div className="pin-md-empty">还没有填写描述，点「编辑」补充 Markdown 内容…</div>}
+          <div onClick={(e) => { if (e.target instanceof HTMLAnchorElement || e.target instanceof HTMLImageElement) return; if (!draft.note.trim()) setTab('edit'); }}>
+            {draft.note.trim() ? (
+              <MarkdownBody markdown={draft.note} className="pin-md-preview" dataTestId="pin-md-preview" />
+            ) : (
+              <div className="pin-md-preview md-markdown-body"><div className="pin-md-empty">还没有填写描述，点「编辑」补充 Markdown 或图片内容…</div></div>
+            )}
           </div>
         ) : (
-          <textarea
-            className="pin-md-textarea"
-            aria-label="便签详情 Markdown 编辑框"
-            rows={6}
-            value={draft.note}
-            placeholder={'支持 **加粗**、# 小标题、- 列表、`代码`、链接等 Markdown 语法'}
-            onChange={(e) => changeDraft({ note: e.target.value })}
-            onBlur={() => void flushSave()}
-          />
+          <>
+            <textarea
+              ref={pinNoteRef}
+              className="pin-md-textarea"
+              aria-label="便签详情 Markdown 编辑框"
+              rows={6}
+              value={draft.note}
+              placeholder={'支持 **加粗**、# 小标题、- 列表、`代码`、链接、图片等 Markdown 语法；可直接 Ctrl+V 粘贴或拖入图片'}
+              onChange={(e) => changeDraft({ note: e.target.value })}
+              onBlur={() => void flushSave()}
+              onPaste={(e) => {
+                const imgs = filesFromClipboardData(e.clipboardData);
+                if (imgs.length) { e.preventDefault(); void insertPinImages(imgs); }
+              }}
+              onDragOver={(e) => { if (Array.from(e.dataTransfer?.types || []).includes('Files')) e.preventDefault(); }}
+              onDrop={(e) => {
+                if (!e.dataTransfer?.files?.length) return;
+                e.preventDefault();
+                void insertPinImages(Array.from(e.dataTransfer.files));
+              }}
+            />
+            <div className="pin-md-img-hint">{pinImgBusy ? '正在把图片保存到本地 assets…' : '可直接 Ctrl+V 粘贴截图或拖入图片（仅存本地）'}</div>
+          </>
         )}
         </div>
 

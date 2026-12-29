@@ -3,6 +3,7 @@ import {
   applyLineOpsPure, buildTaskBlock, parseTaskLine, plainNotePreview, serializeNoteLines, splitContentLines,
 } from './markdown';
 import { renderMarkdownHtml } from './markdownRender';
+import { insertImageSnippet, isImageFile } from './noteImages';
 
 const MD_NOTE = [
   '### 联调背景',
@@ -63,7 +64,38 @@ describe('任务 Markdown 描述（选填 note）', () => {
     expect(html).toContain('<pre><code>');
     expect(html).toContain('md-check-item');
     expect(html).not.toContain('<script>');
-    expect(html).not.toContain('<img');
+    expect(html).not.toContain('<img src=x');
     expect(html).not.toContain('href="javascript:');
+  });
+
+  it('支持本地相对路径与 https 图片，拦截危险协议与 HTML 注入图片', () => {
+    const html = renderMarkdownHtml([
+      '![界面截图](assets/20261229-界面截图.png)',
+      '![官网图](https://example.com/a.png)',
+      '![坏协议](javascript:alert(1))',
+      '![逃逸](../outside.png)',
+      '<img src=x onerror=alert(1)>',
+    ].join('\n'));
+    expect(html).toContain('src="assets/20261229-界面截图.png"');
+    expect(html).toContain('src="https://example.com/a.png"');
+    expect(html).toContain('class="md-image"');
+    expect(html).not.toContain('src="javascript:');
+    expect(html).not.toContain('../outside.png');
+    expect(html).not.toContain('<img src=x');
+  });
+
+  it('卡片摘要中的图片语法显示为友好的 [图片] 占位，不泄露 assets 路径', () => {
+    const p = plainNotePreview('看这里：\n![登录报错截图](assets/20261229120000-shot.png)\n其余说明');
+    expect(p).toContain('[图片：登录报错截图]');
+    expect(p).not.toContain('assets/');
+    expect(p).not.toContain('![');
+  });
+
+  it('图片插入片段自动补齐换行，返回正确光标位置；图片类型识别覆盖常见格式', () => {
+    const { next, caret } = insertImageSnippet('前文文字', 4, 4, [{ rel: 'assets/a.png', alt: '图1' }]);
+    expect(next).toBe('前文文字\n![图1](assets/a.png)');
+    expect(next[caret]).toBeUndefined();
+    expect(isImageFile(new File(['x'], 'demo.WEBP', { type: '' }))).toBe(true);
+    expect(isImageFile(new File(['x'], 'note.md', { type: 'text/markdown' }))).toBe(false);
   });
 });
