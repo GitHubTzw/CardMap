@@ -8,6 +8,7 @@ import {
 import { buildTemplate, makeTaskNode, toJsonCanvas, type TemplateKey } from '../lib/canvas';
 
 const DEFAULT_SETTINGS: CardMapSettings = {
+  autoRestorePins: true,
   hideCompletedAfter3s: true,
   snapGuides: true,
   showMiniMap: true,

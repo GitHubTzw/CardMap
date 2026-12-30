@@ -3,7 +3,7 @@ mod vault;
 
 use tauri::menu::{MenuBuilder, MenuItemBuilder};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::Manager;use vault::WorkspaceState;
+use tauri::{Emitter, Manager};use vault::WorkspaceState;
 
 pub fn run() {
     let builder = tauri::Builder::default()
@@ -19,9 +19,10 @@ pub fn run() {
             let show = MenuItemBuilder::with_id("show", "显示主窗口").build(app)?;
             let quick = MenuItemBuilder::with_id("quick", "快速捕获到收件箱").build(app)?;
             let pin = MenuItemBuilder::with_id("pin", "打开桌面便签").build(app)?;
+            let show_pins = MenuItemBuilder::with_id("show-pins", "显示全部桌面便签").build(app)?;
             let close_main = MenuItemBuilder::with_id("close-main", "仅关闭主窗口（保留桌面便签）").build(app)?;
             let quit = MenuItemBuilder::with_id("quit", "退出 CardMap（主窗与全部便签一起退出）").build(app)?;
-            let menu = MenuBuilder::new(app).items(&[&show, &quick, &pin, &close_main]).separator().item(&quit).build()?;
+            let menu = MenuBuilder::new(app).items(&[&show, &quick, &pin, &show_pins, &close_main]).separator().item(&quit).build()?;
             let mut tray = TrayIconBuilder::new()
                 .menu(&menu)
                 .tooltip("CardMap · 卡片待办")
@@ -37,6 +38,9 @@ pub fn run() {
                     "pin" => {
                         let handle = app.clone();
                         tauri::async_runtime::spawn(async move { let _ = vault::open_pin_window(handle, "all".into()).await; });
+                    }
+                    "show-pins" => {
+                        let _ = app.emit("cardmap-tray-show-pins", ());
                     }
                     "quit" => app.exit(0),
                     _ => {}

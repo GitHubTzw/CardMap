@@ -602,6 +602,10 @@ export function SettingsModal({ defaultTab = 'general', onClose }: { defaultTab?
                 <div><strong>开机自动启动</strong><p>登录 Windows 后静默在系统托盘后台运行，不弹出主窗口；到点提醒与 Alt+Space 照常生效</p></div>
                 <Switch checked={autoStart} onChange={(v) => { void onChangeAutoStart(v); }} />
               </div>
+              <div className="setting-row" data-testid="auto-restore-pins-row">
+                <div><strong>启动时自动恢复桌面便签</strong><p>打开 CardMap 或开机自启时，自动在桌面还原上次未关闭的便签（含位置、大小、纸色与置顶状态）</p></div>
+                <Switch checked={settings.autoRestorePins !== false} onChange={(v) => updateSettings({ autoRestorePins: v })} />
+              </div>
               <div className="setting-row">
                 <div><strong>画布 8px 对齐参考线</strong><p>拖动节点接近其他卡片边缘时显示参考线并自动吸附</p></div>
                 <Switch checked={settings.snapGuides} onChange={(v) => { updateSettings({ snapGuides: v }); }} />

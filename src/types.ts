@@ -80,6 +80,7 @@ export interface CardMapSettings {
   remindersEnabled: boolean;
   defaultList: string;
   sidebarCollapsed: boolean;
+  autoRestorePins?: boolean;
   customProjects: string[];
   canvasViewports: Record<string, { x: number; y: number; zoom: number }>;
 }

@@ -6,6 +6,7 @@ import {
 import { useStore } from '../store/useStore';
 import { formatHumanDate, parseQuickCapture, plainNotePreview, todayStr } from '../lib/markdown';
 import { isTauriEnv } from '../lib/backend';
+import { readSavedPins, upsertPinState } from '../lib/pinState';
 import { CODE_STAGE_META } from '../types';
 import BlockedReasonModal from './BlockedReasonModal';
 import PinDetailView from './PinDetailView';
@@ -46,9 +47,107 @@ export function PinWindowApp() {
   const [detailId, setDetailId] = useState<string | null>(null);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastFullSizeRef = useRef<{ w: number; h: number }>({ w: 368, h: 520 });
+  const root = useStore((s) => s.root);
+  const rootRef = useRef(root);
+  rootRef.current = root;
   const isSlim = slimManual || autoSlim;
+  const isSlimRef = useRef(isSlim);
+  isSlimRef.current = isSlim;
+  const prevSlimRef = useRef(false);
+  const [hydrated, setHydrated] = useState(false);
+
+  // 1) 首次拿到工作区后，恢复这张便签上次保存的下拉清单、纸色、置顶、收缩状态与窗口位置/尺寸
+  useEffect(() => {
+    if (hydrated || !ready || !root) return;
+    const rec = readSavedPins(root).find((p) => p.pinKey === initialPin);
+    if (rec) {
+      if (rec.selected) setSelected(rec.selected);
+      if (typeof rec.paperIdx === 'number' && rec.paperIdx >= 0 && rec.paperIdx < PIN_PAPERS.length) setPaperIdx(rec.paperIdx);
+      if (typeof rec.alwaysTop === 'boolean') setAlwaysTop(rec.alwaysTop);
+      if (typeof rec.autoHide === 'boolean') setAutoHide(rec.autoHide);
+      if (typeof rec.slim === 'boolean') setSlimManual(rec.slim);
+      if (rec.w && rec.h) lastFullSizeRef.current = { w: Math.max(320, rec.w), h: Math.max(300, rec.h) };
+      void (async () => {
+        const win = await currentWindow();
+        if (!win) return;
+        const mod = await import('@tauri-apps/api/window');
+        if (rec.w && rec.h && !rec.slim) {
+          try { await win.setSize(new mod.LogicalSize(Math.max(320, rec.w), Math.max(300, rec.h))); } catch { /* 忽略尺寸恢复异常 */ }
+        }
+        if (typeof rec.x === 'number' && typeof rec.y === 'number' && rec.x > -4000 && rec.x < 20000) {
+          try { await win.setPosition(new mod.LogicalPosition(rec.x, rec.y)); } catch { /* 忽略位置恢复异常 */ }
+        }
+        try { await win.setAlwaysOnTop(rec.alwaysTop !== false); } catch { /* 忽略置顶同步异常 */ }
+      })();
+      upsertPinState(root, initialPin, { open: true });
+    } else {
+      upsertPinState(root, initialPin, { selected, paperIdx: 0, alwaysTop: true, autoHide: false, slim: false, open: true });
+    }
+    setHydrated(true);
+  }, [hydrated, ready, root, selected]);
+
+  // 2) 记忆便签状态变化（便于重启/开机自启恢复）
+  useEffect(() => {
+    if (!hydrated || !root) return;
+    upsertPinState(root, initialPin, { paperIdx, alwaysTop, autoHide, selected, slim: slimManual });
+  }, [hydrated, root, paperIdx, alwaysTop, autoHide, selected, slimManual, initialPin]);
+
+  // 3) 原生置顶状态始终与开关一致（默认置顶常驻桌面）
+  useEffect(() => {
+    if (!hydrated) return;
+    void currentWindow().then((w) => w?.setAlwaysOnTop(alwaysTop));
+  }, [hydrated, alwaysTop]);
+
+  // 4) 轻量轮询同步真实窗口位置/大小（拖动、缩放、系统贴靠都可靠落盘）；点关闭记为 open:false（保留记忆但下次开机不自动弹出）
+  useEffect(() => {
+    if (!isTauriEnv) return;
+    let disposed = false;
+    let lastGeo = '';
+    let unlistenClose: (() => void) | null = null;
+    const poll = async () => {
+      const r = rootRef.current;
+      if (!r || disposed) return;
+      const win = await currentWindow();
+      if (!win || disposed) return;
+      try {
+        const pos = await win.outerPosition();
+        const sf = await win.scaleFactor();
+        const x = Math.round(pos.x / sf);
+        const y = Math.round(pos.y / sf);
+        let patch: { x: number; y: number; w?: number; h?: number } = { x, y };
+        if (!isSlimRef.current) {
+          const sz = await win.innerSize();
+          const w = Math.round(sz.width / sf);
+          const h = Math.round(sz.height / sf);
+          patch = { x, y, w, h };
+          lastFullSizeRef.current = { w, h };
+        }
+        const sig = JSON.stringify(patch);
+        if (sig !== lastGeo) {
+          lastGeo = sig;
+          upsertPinState(r, initialPin, patch);
+        }
+      } catch { /* 窗口销毁瞬间忽略 */ }
+    };
+    void (async () => {
+      const win = await currentWindow();
+      if (!win || disposed) return;
+      unlistenClose = await win.onCloseRequested(() => {
+        const r = rootRef.current;
+        if (r) upsertPinState(r, initialPin, { open: false });
+      });
+      if (disposed && unlistenClose) unlistenClose();
+    })();
+    const iv = setInterval(() => { void poll(); }, 1200);
+    return () => {
+      disposed = true;
+      clearInterval(iv);
+      unlistenClose?.();
+    };
+  }, [initialPin]);
 
   useEffect(() => { void useStore.getState().initialize(); }, []);
+  useEffect(() => { if (!isTauriEnv && !hydrated) setHydrated(true); }, [hydrated]);
   // 在原生 Tauri 窗口中把窗口透明度交给系统亚克力合成器，确保背后文字被真模糊而不漏字
   useEffect(() => {
     if (!isTauriEnv) return;
@@ -94,6 +193,11 @@ export function PinWindowApp() {
 
   // 鼠标移出收缩（或手动收起）→ 紧凑「标题速览」列表：高度贴合每条任务的标题行数，绝不隐藏全部标题
   useEffect(() => {
+    if (isTauriEnv && !hydrated) return;
+    const wasSlim = prevSlimRef.current;
+    prevSlimRef.current = isSlim;
+    // 非收缩初始态不主动改写尺寸（避免覆盖 Rust 默认或持久化恢复的位置/大小）
+    if (isTauriEnv && !isSlim && !wasSlim) return;
     let cancelled = false;
     void (async () => {
       const win = await currentWindow();
@@ -102,17 +206,19 @@ export function PinWindowApp() {
       const sz = await win.innerSize();
       if (isSlim) {
         if (cancelled) return;
-        lastFullSizeRef.current = { w: Math.max(320, sz.width / sf), h: Math.max(300, sz.height / sf) };
         const avail = (window.screen && window.screen.availHeight) || 800;
         const maxH = Math.max(260, Math.min(720, avail - 120));
         const ideal = visibleCount === 0 ? 136 : 54 + visibleCount * 32;
         await applyWindowHeight(Math.min(maxH, ideal));
       } else if (!cancelled) {
         const target = lastFullSizeRef.current;
-        await applyWindowHeight(Math.max(300, target.h || 520));
+        const mod = await import('@tauri-apps/api/window');
+        const sz = await win.innerSize();
+        const curW = Math.max(320, sz.width / sf);
+        await win.setSize(new mod.LogicalSize(Math.max(320, target.w || curW), Math.max(300, target.h || 520)));
       }
     })();
-  }, [isSlim, isSlim ? visibleCount : 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [hydrated, isSlim, isSlim ? visibleCount : 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function toggleTop() {
     const next = !alwaysTop;
@@ -185,7 +291,7 @@ export function PinWindowApp() {
             <button className={`pin-icon-btn ${alwaysTop ? 'on' : ''}`} onClick={() => void toggleTop()} title={alwaysTop ? '已置顶（点击取消）' : '点击置顶'}><ArrowUpDown size={13} /></button>
             <button type="button" className="pin-icon-btn pin-paper-dot-btn" onClick={() => setPaperIdx((i) => (i + 1) % PIN_PAPERS.length)} title={`便签纸颜色：${PIN_PAPERS[paperIdx].name}（点击切换颜色）`}><span className="pin-paper-dot" /></button>
             <button className="pin-icon-btn" onClick={() => { setSlimManual(!isSlim); setAutoSlim(false); }} title={isSlim ? '展开完整便签' : '收起为标题列表'}>{isSlim ? <ChevronDown size={14} /> : <ChevronUp size={14} />}</button>
-            <button className="pin-icon-btn close" onClick={() => void currentWindow().then((w) => w?.close())} title="仅关闭当前便签（不影响主窗口与其他便签）"><X size={14} /></button>
+            <button className="pin-icon-btn close" onClick={() => { if (rootRef.current) upsertPinState(rootRef.current, initialPin, { open: false }); void currentWindow().then((w) => w?.close()); }} title="关闭这张便签（不影响主窗口；下次开机不再自动弹出，托盘可随时找回）"><X size={14} /></button>
           </div>
         </header>
 

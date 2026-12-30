@@ -6,6 +6,7 @@ import ListView from './components/ListView';
 import BoardView from './components/BoardView';
 import CanvasView from './components/CanvasView';
 import DashboardView from './components/DashboardView';
+import { readSavedPins } from './lib/pinState';
 import BatchBar from './components/BatchBar';
 import ReminderHost from './components/ReminderHost';
 import BlockedReasonModal from './components/BlockedReasonModal';
@@ -35,6 +36,42 @@ function MainApp() {
   const loading = useStore((s) => s.loading);
   const view = useStore((s) => s.view);
   const tasks = useStore((s) => s.tasks);
+  const root = useStore((s) => s.root);
+  const autoRestorePins = useStore((s) => s.settings.autoRestorePins);
+  const autoRestoredRootRef = useRef<string | null>(null);
+
+  // 开机自启（--autostart 静默托盘）或正常启动时，自动恢复该工作区上次未关闭的桌面便签
+  useEffect(() => {
+    if (!isTauriEnv || !ready || !root || autoRestorePins === false) return;
+    if (autoRestoredRootRef.current === root) return;
+    const timer = setTimeout(() => {
+      autoRestoredRootRef.current = root;
+      const pins = readSavedPins(root).filter((p) => p.open !== false);
+      if (!pins.length) return;
+      void import('@tauri-apps/api/core').then(({ invoke }) => {
+        for (const p of pins) void invoke('open_pin_window', { pinKey: p.pinKey }).catch(() => {});
+      });
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [ready, root, autoRestorePins]);
+
+  // 托盘菜单「显示全部桌面便签」：找回并重新展开所有已记忆便签（空列表时兜底打开一张全部待办）
+  useEffect(() => {
+    if (!isTauriEnv) return;
+    let disposed = false;
+    let unlisten: (() => void) | null = null;
+    void import('@tauri-apps/api/event').then(({ listen }) =>
+      listen('cardmap-tray-show-pins', () => {
+        const r = useStore.getState().root;
+        const pins = r ? readSavedPins(r) : [];
+        void import('@tauri-apps/api/core').then(({ invoke }) => {
+          if (!pins.length) { void invoke('open_pin_window', { pinKey: 'all' }); return; }
+          for (const p of pins) void invoke('open_pin_window', { pinKey: p.pinKey }).catch(() => {});
+        });
+      })
+    ).then((u) => { if (disposed) u(); else unlisten = u; });
+    return () => { disposed = true; unlisten?.(); };
+  }, []);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [viewingDescTaskId, setViewingDescTaskId] = useState<string | null>(null);
   const [createDefaults, setCreateDefaults] = useState<TaskDefaults | null>(null);
