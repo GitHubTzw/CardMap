@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type React from 'react';
 import {
-  CheckSquare, FileText, FolderOpen, GitBranch, HardDrive, Inbox, Keyboard, Layers, PanelLeftClose, PanelLeftOpen,
+  CheckSquare, FileText, FolderOpen, GitBranch, HardDrive, Inbox, Keyboard, Layers, LayoutDashboard, PanelLeftClose, PanelLeftOpen,
   Pencil, Pin, Plus, Settings, Sparkles, Star, Sun, Trash2, X,
 } from 'lucide-react';
 import { useStore } from '../store/useStore';
@@ -29,6 +29,7 @@ export default function Sidebar({ onOpenSettings, onNewCanvas, onOpenHelp }: Pro
   const setScope = useStore((s) => s.setScope);
   const activeCanvas = useStore((s) => s.activeCanvas);
   const currentView = useStore((s) => s.view);
+  const setView = useStore((s) => s.setView);
   const setActiveCanvas = useStore((s) => s.setActiveCanvas);
   const collapsed = useStore((s) => s.settings.sidebarCollapsed);
   const updateSettings = useStore((s) => s.updateSettings);
@@ -110,7 +111,11 @@ export default function Sidebar({ onOpenSettings, onNewCanvas, onOpenHelp }: Pro
 
         <div className="rail-scroll">
           <div className="rail-group">
-            <button className={`rail-btn ${scope.type === 'all' && currentView !== 'canvas' ? 'active' : ''}`} {...tipProps('全部任务')} data-rail="all" onClick={() => setScope({ type: 'all' })}>
+            <button className={`rail-btn ${currentView === 'dashboard' ? 'active' : ''}`} {...tipProps('工作总览')} data-rail="dashboard" onClick={() => setView('dashboard')}>
+              <LayoutDashboard size={19} />
+            </button>
+
+            <button className={`rail-btn ${scope.type === 'all' && currentView !== 'canvas' && currentView !== 'dashboard' ? 'active' : ''}`} {...tipProps('全部任务')} data-rail="all" onClick={() => setScope({ type: 'all' })}>
               <Layers size={19} />{counts.all > 0 && <span className="rail-count">{counts.all > 99 ? '99+' : counts.all}</span>}
             </button>
             <button className={`rail-btn ${scope.type === 'today' && currentView !== 'canvas' ? 'active' : ''}`} {...tipProps('今天到期')} data-rail="today" onClick={() => setScope({ type: 'today' })}>
@@ -128,9 +133,10 @@ export default function Sidebar({ onOpenSettings, onNewCanvas, onOpenHelp }: Pro
             <>
               <div className="rail-divider" />
               <div className="rail-group">
+
                 {projectRows.slice(0, 6).map((p) => {
                   const pc = colorForProject(p.name);
-                  const active = scope.type === 'project' && scope.name === p.name;
+                  const active = scope.type === 'project' && scope.name === p.name && currentView !== 'dashboard' && currentView !== 'canvas';
                   return (
                     <button
                       key={p.name}
@@ -151,8 +157,9 @@ export default function Sidebar({ onOpenSettings, onNewCanvas, onOpenHelp }: Pro
             <>
               <div className="rail-divider" />
               <div className="rail-group">
+
                 {otherLists.map((f) => {
-                  const active = scope.type === 'list' && scope.path === f.path;
+                  const active = scope.type === 'list' && scope.path === f.path && currentView !== 'dashboard' && currentView !== 'canvas';
                   const label = f.name.replace(/\.md$/i, '');
                   return (
                     <button key={f.path} className={`rail-btn rail-tile-btn ${active ? 'active' : ''}`} {...tipProps(`清单：${label}`)} data-rail-list={f.path} onClick={() => setScope({ type: 'list', path: f.path })}>
@@ -167,6 +174,7 @@ export default function Sidebar({ onOpenSettings, onNewCanvas, onOpenHelp }: Pro
 
           <div className="rail-divider" />
           <div className="rail-group">
+
             <button
               className={`rail-btn ${currentView === 'canvas' ? 'active' : ''}`}
               {...tipProps(canvasFiles.length ? `思维画布：${canvasFiles[0].name.replace(/\.canvas$/i, '')}` : '新建思维画布')}
@@ -193,7 +201,7 @@ export default function Sidebar({ onOpenSettings, onNewCanvas, onOpenHelp }: Pro
         <div className="brand-logo"><Sparkles size={20} strokeWidth={2.4} /></div>
         <div className="brand-text">
           <div className="brand-name">CardMap</div>
-          <div className="brand-sub">卡片待办 · 思维画布</div>
+          <div className="brand-sub">本地效能工作台</div>
         </div>
         <button className="icon-btn sidebar-collapse" onClick={() => updateSettings({ sidebarCollapsed: true })} title="收起侧栏">
           <PanelLeftClose size={17} />
@@ -210,18 +218,25 @@ export default function Sidebar({ onOpenSettings, onNewCanvas, onOpenHelp }: Pro
       </div>
 
       <div className="sidebar-scroll">
+        <div className="nav-section dash-nav-section">
+          <div className="nav-label">工作台</div>
+          <button className={`nav-item ${currentView === 'dashboard' ? 'active' : ''}`} data-nav-scope="dashboard" onClick={() => setView('dashboard')}>
+            <LayoutDashboard size={17} /><span>工作总览</span>
+          </button>
+        </div>
+
         <div className="nav-section">
           <div className="nav-label">空间视图</div>
-          <button className={`nav-item ${scope.type === 'all' ? 'active' : ''}`} onClick={() => setScope({ type: 'all' })}>
+          <button className={`nav-item ${scope.type === 'all' && currentView !== 'dashboard' && currentView !== 'canvas' ? 'active' : ''}`} onClick={() => setScope({ type: 'all' })}>
             <Layers size={17} /><span>全部任务</span><span className="nav-count">{counts.all}</span>
           </button>
-          <button className={`nav-item ${scope.type === 'today' ? 'active' : ''}`} onClick={() => setScope({ type: 'today' })}>
+          <button className={`nav-item ${scope.type === 'today' && currentView !== 'dashboard' && currentView !== 'canvas' ? 'active' : ''}`} onClick={() => setScope({ type: 'today' })}>
             <Sun size={17} className="icon-sun" /><span>今天到期</span>{counts.todayCount > 0 && <span className="nav-count warm">{counts.todayCount}</span>}
           </button>
-          <button className={`nav-item ${scope.type === 'starred' ? 'active' : ''}`} onClick={() => setScope({ type: 'starred' })} data-nav-scope="starred">
+          <button className={`nav-item ${scope.type === 'starred' && currentView !== 'dashboard' && currentView !== 'canvas' ? 'active' : ''}`} onClick={() => setScope({ type: 'starred' })} data-nav-scope="starred">
             <Star size={17} className="icon-star" /><span>星标</span>{counts.starred > 0 && <span className="nav-count star-count">{counts.starred}</span>}
           </button>
-          <button className={`nav-item ${scope.type === 'inbox' ? 'active' : ''}`} onClick={() => setScope({ type: 'inbox' })}>
+          <button className={`nav-item ${scope.type === 'inbox' && currentView !== 'dashboard' && currentView !== 'canvas' ? 'active' : ''}`} onClick={() => setScope({ type: 'inbox' })}>
             <Inbox size={17} className="icon-inbox" /><span>收件箱</span>{counts.inbox > 0 && <span className="nav-count">{counts.inbox}</span>}
           </button>
         </div>
@@ -247,7 +262,7 @@ export default function Sidebar({ onOpenSettings, onNewCanvas, onOpenHelp }: Pro
           )}
 
           {projectRows.map((p) => {
-            const active = scope.type === 'project' && scope.name === p.name;
+            const active = scope.type === 'project' && scope.name === p.name && currentView !== 'dashboard' && currentView !== 'canvas';
             const renaming = renamingProj === p.name;
             return (
               <div
@@ -316,7 +331,7 @@ export default function Sidebar({ onOpenSettings, onNewCanvas, onOpenHelp }: Pro
           )}
 
           {mdFiles.map((f, idx) => {
-            const active = scope.type === 'list' && scope.path === f.path;
+            const active = scope.type === 'list' && scope.path === f.path && currentView !== 'dashboard' && currentView !== 'canvas';
             const dot = colorFor(f.path);
             return (
               <div
@@ -403,3 +418,6 @@ export default function Sidebar({ onOpenSettings, onNewCanvas, onOpenHelp }: Pro
     </aside>
   );
 }
+
+
+

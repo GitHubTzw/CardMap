@@ -231,7 +231,7 @@ export const useStore = create<CardMapStore>((set, get) => {
     canvasFiles: [],
     tasks: [],
     settings: DEFAULT_SETTINGS,
-    view: 'list',
+    view: 'dashboard',
     scope: { type: 'all' },
     activeCanvas: '',
     undoStack: [],
@@ -295,7 +295,7 @@ export const useStore = create<CardMapStore>((set, get) => {
     },
 
     setView: (view) => set({ view, selectMode: false, selectedIds: [] }),
-    setScope: (scope) => set({ scope, selectMode: false, selectedIds: [] }),
+    setScope: (scope) => set((st) => ({ scope, view: st.view === 'dashboard' ? 'list' : st.view, selectMode: false, selectedIds: [] })),
     setActiveCanvas: (path) => set({ activeCanvas: path, view: 'canvas' }),
 
     updateSettings: (patch) => {
@@ -819,3 +819,4 @@ export function scopeLabel(scope: Scope, rootName = ''): string {
   if (scope.type === 'project') return scope.name || '项目分组';
   return scope.path.split('/').pop()?.replace(/\.md$/i, '') || rootName;
 }
+

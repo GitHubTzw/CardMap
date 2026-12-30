@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpDown, Check, ChevronDown, ChevronUp, GripHorizontal, Maximize2, Minimize2,
-  Pin, Plus, Sparkles, Star, Sun, X, Zap,
+  Plus, Sparkles, Star, StickyNote, Sun, X, Zap,
 } from 'lucide-react';
 import { useStore } from '../store/useStore';
 import { formatHumanDate, parseQuickCapture, plainNotePreview, todayStr } from '../lib/markdown';
@@ -9,6 +9,14 @@ import { isTauriEnv } from '../lib/backend';
 import { CODE_STAGE_META } from '../types';
 import BlockedReasonModal from './BlockedReasonModal';
 import PinDetailView from './PinDetailView';
+
+const PIN_PAPERS = [
+  { key: 'yellow', name: '奶油黄', rgb: '255, 246, 199', dot: '#f7df72' },
+  { key: 'pink', name: '蜜桃粉', rgb: '255, 226, 232', dot: '#f7a6b8' },
+  { key: 'mint', name: '薄荷绿', rgb: '218, 247, 233', dot: '#83d8b3' },
+  { key: 'blue', name: '天空蓝', rgb: '222, 238, 255', dot: '#8bbcf7' },
+  { key: 'lavender', name: '薰衣紫', rgb: '235, 229, 255', dot: '#b9a7f7' },
+] as const;
 
 async function currentWindow() {
   if (!isTauriEnv) return null;
@@ -27,7 +35,8 @@ export function PinWindowApp() {
   const createTask = useStore((s) => s.createTask);
 
   const [selected, setSelected] = useState(initialPin === 'inbox' ? 'inbox.md' : initialPin);
-  const [alpha, setAlpha] = useState(0.94);
+  const alpha = 1; // 经典扁平纸面：100% 实色纸面，不透出背后文字
+  const [paperIdx, setPaperIdx] = useState(0);
   const [alwaysTop, setAlwaysTop] = useState(true);
   const [slimManual, setSlimManual] = useState(false);
   const [autoSlim, setAutoSlim] = useState(false);
@@ -147,9 +156,10 @@ export function PinWindowApp() {
     <>
     <div className="pin-window-shell">
       <div
-        className={`pin-card ${isSlim ? 'is-slim' : ''}`}
+        className={`pin-card pin-flat-note ${isSlim ? 'is-slim' : ''}`}
         data-slim={isSlim ? 'true' : 'false'}
-        style={{ background: isTauriEnv ? 'rgba(255,255,255,0.08)' : `rgba(252,252,255,${alpha})` }}
+        data-paper={PIN_PAPERS[paperIdx].key}
+        style={{ '--paper-alpha': alpha, '--paper-rgb': PIN_PAPERS[paperIdx].rgb } as React.CSSProperties}
         onMouseEnter={() => {
           if (leaveTimer.current) clearTimeout(leaveTimer.current);
           if (autoHide && autoSlim) setAutoSlim(false);
@@ -162,7 +172,7 @@ export function PinWindowApp() {
       >
         <header className="pin-header" data-tauri-drag-region>
           <div className="pin-title-group" data-tauri-drag-region>
-            <span className="pin-brand-icon"><Pin size={14} /></span>
+            <span className="pin-brand-icon"><StickyNote size={15} /></span>
             <select className="pin-select" value={selected} onChange={(e) => setSelected(e.target.value)} title="选择要钉住的清单">
               <option value="all">全部待办</option>
               <option value="today">今天到期</option>
@@ -173,7 +183,7 @@ export function PinWindowApp() {
           <div className="pin-header-actions">
             <button className={`pin-icon-btn ${autoHide ? 'on' : ''}`} onClick={() => setAutoHide((v) => { if (v) setAutoSlim(false); return !v; })} title="自动收缩：鼠标移开后收成「标题速览」（只留每条标题，不隐藏全部）"><Sun size={13} /></button>
             <button className={`pin-icon-btn ${alwaysTop ? 'on' : ''}`} onClick={() => void toggleTop()} title={alwaysTop ? '已置顶（点击取消）' : '点击置顶'}><ArrowUpDown size={13} /></button>
-            <button className="pin-icon-btn" onClick={() => setAlpha((a) => (a > 0.9 ? 0.85 : a > 0.8 ? 0.76 : 0.94))} title={`透明度 ${Math.round(alpha * 100)}%（点击切换）`} style={{ fontSize: 10, fontWeight: 500 }}>{Math.round(alpha * 100)}</button>
+            <button type="button" className="pin-icon-btn pin-paper-dot-btn" onClick={() => setPaperIdx((i) => (i + 1) % PIN_PAPERS.length)} title={`便签纸颜色：${PIN_PAPERS[paperIdx].name}（点击切换颜色）`}><span className="pin-paper-dot" /></button>
             <button className="pin-icon-btn" onClick={() => { setSlimManual(!isSlim); setAutoSlim(false); }} title={isSlim ? '展开完整便签' : '收起为标题列表'}>{isSlim ? <ChevronDown size={14} /> : <ChevronUp size={14} />}</button>
             <button className="pin-icon-btn close" onClick={() => void currentWindow().then((w) => w?.close())} title="仅关闭当前便签（不影响主窗口与其他便签）"><X size={14} /></button>
           </div>

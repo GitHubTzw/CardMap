@@ -629,7 +629,8 @@ export function SettingsModal({ defaultTab = 'general', onClose }: { defaultTab?
                   ['Ctrl+Shift+Space', '应用内打开自然语言捕获框'],
                   ['Ctrl+K', '全工作区搜索，回车定位卡片'],
                   ['Ctrl+N', '新建任务卡片'],
-                  ['1 / 2 / 3', '切换 清单 / 看板 / 画布'],
+                  ['0', '切换 工作总览仪表盘'],
+            ['1 / 2 / 3', '切换 清单 / 看板 / 画布'],
                   ['Ctrl+Z', '撤销上一步任务或画布操作'],
                 ].map(([k, desc]) => <div key={k} className="shortcut-row"><span>{desc}</span><kbd>{k}</kbd></div>)}
               </div>

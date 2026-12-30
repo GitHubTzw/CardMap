@@ -5,6 +5,7 @@ import Header from './components/Header';
 import ListView from './components/ListView';
 import BoardView from './components/BoardView';
 import CanvasView from './components/CanvasView';
+import DashboardView from './components/DashboardView';
 import BatchBar from './components/BatchBar';
 import ReminderHost from './components/ReminderHost';
 import BlockedReasonModal from './components/BlockedReasonModal';
@@ -147,7 +148,8 @@ function MainApp() {
         return;
       }
       if (typing || anyModalOpen || e.ctrlKey || e.altKey || e.metaKey) return;
-      if (e.key === '1') useStore.getState().setView('list');
+      if (e.key === '0') useStore.getState().setView('dashboard');
+      else if (e.key === '1') useStore.getState().setView('list');
       else if (e.key === '2') useStore.getState().setView('board');
       else if (e.key === '3') useStore.getState().setView('canvas');
     };
@@ -192,8 +194,10 @@ function MainApp() {
           onOpenSearch={() => setSearchOpen(true)}
           onCreateTask={(d) => openCreate(d)}
           onOpenSettings={() => setSettingsTab('general')}
+          onOpenHelp={() => setSettingsTab('shortcuts')}
         />
         <main className="main-view-container">
+          {view === 'dashboard' && <DashboardView onOpenTask={openTaskDetail} onCreateTask={(d) => openCreate(d)} onOpenQuick={() => setQuickOpen(true)} />}
           {view === 'list' && <ListView onOpenTask={openTaskDetail} onCreateTask={(d) => openCreate(d)} />}
           {view === 'board' && <BoardView onOpenTask={openTaskDetail} onCreateTask={(d) => openCreate(d)} />}
           {view === 'canvas' && <CanvasView onOpenTask={openTaskDetail} onNewCanvas={() => setCanvasModalOpen(true)} />}

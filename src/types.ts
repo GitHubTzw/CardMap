@@ -1,7 +1,7 @@
 export type TaskStatus = 'todo' | 'doing' | 'blocked' | 'done';
 export type Priority = 'none' | 'high' | 'medium' | 'low';
 export type CodeStage = 'local' | 'selftest' | 'testing' | 'rework' | 'staging' | 'ready' | 'released';
-export type ViewMode = 'list' | 'board' | 'canvas';
+export type ViewMode = 'dashboard' | 'list' | 'board' | 'canvas';
 
 export interface FileDoc {
   path: string;
@@ -124,3 +124,4 @@ export const CODE_STAGE_META: Record<CodeStage, { label: string; short: string; 
   ready: { label: '待发布', short: '待发', full: '测试验证通过 · 等待正式发布上线', color: '#4f46e5', bg: '#eef0ff', border: '#c9cefc' },
   released: { label: '已上线', short: '上线', full: '正式环境发布完成 · 已上线可用', color: '#059669', bg: '#ecfdf5', border: '#aee8cf' },
 };
+
